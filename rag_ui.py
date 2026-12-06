@@ -11,6 +11,7 @@ Configuration (environment variable or a top-level key in .streamlit/secrets.tom
 from __future__ import annotations
 
 import json
+import logging
 import os
 import uuid
 from io import BytesIO
@@ -24,6 +25,7 @@ from pypdf import PdfReader
 import ui_views
 
 TIMEOUT_SECONDS = 120.0
+logger = logging.getLogger(__name__)
 
 
 def setting(name: str, default: str = "") -> str:
@@ -120,14 +122,21 @@ def api_request(
 ) -> tuple[int, dict | list | str]:
     url = f"{API_URL}{path}"
     try:
+        headers = auth_headers()
         response = httpx.request(
             method,
             url,
             json=payload,
             params=params,
-            headers=auth_headers(),
+            headers=headers,
             timeout=TIMEOUT_SECONDS,
         )
+        if response.status_code == 401:
+            logger.warning(
+                "study_api_auth result=unauthorized api_key_sent=%s google_subject_sent=%s",
+                bool(headers.get("X-API-Key")),
+                bool(headers.get("X-Google-Sub")),
+            )
         try:
             return response.status_code, response.json()
         except json.JSONDecodeError:
