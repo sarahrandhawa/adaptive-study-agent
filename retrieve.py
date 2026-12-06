@@ -1,4 +1,4 @@
-"""Retrieval-only helpers for debug and future RAG wiring."""
+"""Retrieve course chunks from Pinecone and verify their liveness in PostgreSQL."""
 
 from __future__ import annotations
 

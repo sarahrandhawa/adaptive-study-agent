@@ -11,9 +11,10 @@ venv/
 .venv/
 env/
 
-# Memory
+# Local data from previous versions
 memory.json
 
 .streamlit/secrets.toml
 
 .pytest_cache/
+.coverage

@@ -1,7 +1,6 @@
 """Duplicate and concurrent grade submissions.
 
-These reproduce confirmed state bugs. They are marked `regression` and are
-expected to FAIL until a fix is approved. See TESTING_REPORT.md.
+These regression tests cover previously confirmed state bugs.
 """
 
 import threading

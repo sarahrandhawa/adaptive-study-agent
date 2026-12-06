@@ -1,5 +1,7 @@
 # Testing Report — Adaptive Study Agent
 
+Historical snapshot. Results, paths and commands below describe the branches tested at the time. For current setup and test commands, see the [README](../README.md).
+
 Date: 2026-10-28. All results below come from runs in this repository's `.venv` (Python 3.12.13, pytest 9.1.1, pytest-cov 7.1.0). No production database, Pinecone index or paid OpenAI endpoint was contacted.
 
 ## Branch `feature/progress-library-chunk-integrity` (2026-10-28)

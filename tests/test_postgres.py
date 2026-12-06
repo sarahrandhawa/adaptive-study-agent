@@ -111,6 +111,15 @@ def test_submission_id_replays_and_is_unique(pg):
     assert second["attempt_id"] == first["attempt_id"]
     assert study.find_submission(user_id=user_id, submission_id=submission_id)["attempt_count"] == 1
 
+    with pg() as conn:
+        assert conn.execute("SELECT count(*) FROM attempts").fetchone()[0] == 1
+        attempt_count, last_score, mastery = conn.execute(
+            "SELECT attempt_count, last_score, mastery FROM question_state"
+        ).fetchone()
+    assert attempt_count == 1
+    assert float(last_score) == pytest.approx(0.9)
+    assert float(mastery) == pytest.approx(0.66)
+
     with pytest.raises(psycopg.errors.UniqueViolation):
         with pg() as conn:
             conn.execute(

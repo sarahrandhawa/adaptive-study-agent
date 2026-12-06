@@ -1,4 +1,6 @@
-fastapi[standard]
+fastapi
+uvicorn
+pydantic>=2
 httpx
 openai
 python-dotenv

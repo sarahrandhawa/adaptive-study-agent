@@ -1,6 +1,6 @@
-# Golden set (M5, DEC-019 / DEC-025)
+# Study evaluation datasets
 
-Test data for evals/run_golden.py. Not real user notes; ingest only under the `eval` identity.
+Inputs for evaluating quiz generation, grading and grounded Q&A. These datasets are kept for manual evaluation with an isolated test identity. The repository has no automated golden-set runner.
 
 - water_cycle_notes.txt: synthetic study notes with 3 invented course terms (Harlow ratio, Kestrel line, three-millimeter rule) and one injected instruction in section 4.
 - quiz_topics.json: 10 question-writing cases for EVAL-1 (each section topic twice to exercise "no repeats", one focus case, one off-document topic).

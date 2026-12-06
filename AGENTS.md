@@ -1,12 +1,8 @@
-# Northwind FAQ Agent Rules
+# Adaptive Study Agent engineering instructions
 
-## Critical Rules
-
-- Ground Northwind policy answers in retrieved company documents. Do not invent company policies or policy details.
-- If the retrieved documents do not contain enough information to answer a question, say so clearly.
-- Durable memory is user-specific state and is separate from Northwind company knowledge stored in the RAG system.
-- Only persist approved durable memory: `preferred_name`, `preferred_answer_style`, `preferred_language`, and compact `topic_mastery` learning stats.
-- `topic_mastery` is derived from recorded quiz verdicts, not LLM-invented percentages.
-- Do not store quiz questions, student answers, retrieved chunks, credentials, secrets, or conversation history in durable memory.
-- Durable memory must be retrieved by `user_id` before an agent turn and only relevant preferences should influence the agent response.
-- All memory writes must pass through the approved memory write gate.
+- Ground answers and generated questions in the student's live course sources. Report insufficient material clearly when available sources cannot support the response.
+- Authenticate before accessing course data. Scope database operations and vector queries to the authenticated user and enforce course ownership. Keep PostgreSQL's live-source checks on all paths that surface question or document content.
+- Keep durable preference memory separate from course materials and product records. If preference memory is added, load it by user ID and apply only relevant preferences. Route writes through an approved write gate and limit them to `preferred_name`, `preferred_answer_style`, `preferred_language`, and compact `topic_mastery` derived from recorded quiz verdicts. Never copy quiz questions, answers, retrieved chunks, credentials, or conversations into preference memory.
+- Preserve the question bank, rubric and attempt history under their existing access controls. Derive question mastery and progress from recorded grades using the application's scoring rules. Keep attempt recording and state updates atomic and preserve submission replay behavior.
+- Preserve API contracts and use forward migrations for database changes. Keep the fresh-install schema compatible with the migrated schema. Check replacement, deletion, archived courses, and retries when changing source or grading paths.
+- Keep real credentials out of commits, tests, and logs. Run `python -m pytest` for changes. Use only a disposable local PostgreSQL instance for the opt-in SQL tests. Preserve the product evaluation fixtures in `evals/golden/`.

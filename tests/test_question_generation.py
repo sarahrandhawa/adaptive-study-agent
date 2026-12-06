@@ -1,7 +1,5 @@
-import pytest
-
 import study
-from fakes import QUESTION_ID, USER_ID, TOPIC_ID, FakeGrader, fake_question
+from fakes import QUESTION_ID, USER_ID, TOPIC_ID
 
 def test_generate_no_existing_questions(monkeypatch):
     def fake_get_question_candidates(user_id, topic_id):

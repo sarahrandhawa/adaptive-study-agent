@@ -1,5 +1,3 @@
-from datetime import datetime, timedelta
-
 # Score thresholds shared by grading verdicts and progress bands (both are on the 0-1 scale).
 CORRECT_THRESHOLD = 0.85
 PARTIAL_THRESHOLD = 0.35
@@ -21,16 +19,6 @@ def mastery_band(mastery):
 def update_mastery(old_mastery, score):
     return (old_mastery * 0.6) + (score * 0.4)
 
-def next_due(verdict, correct_streak, now):
-    if verdict != "correct":
-        return now + timedelta(minutes=10)
-
-    if correct_streak == 1:
-        return now + timedelta(days=1)
-    elif correct_streak == 2:
-        return now + timedelta(days=3)
-    else:
-        return now + timedelta(days=7)
 
 def recency_penalty(last_attempt_at, now):
     if last_attempt_at is None:
