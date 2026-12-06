@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import math
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 
 from dotenv import load_dotenv
 from openai import OpenAI, OpenAIError

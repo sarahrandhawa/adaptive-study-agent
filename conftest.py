@@ -1,39 +1,35 @@
 """Test isolation: no real Postgres, Pinecone, OpenAI, or .env secrets.
 
-Runs before any application module is imported. Unless RUN_INTEGRATION=1:
+Runs before any application module is imported:
 - python-dotenv's load_dotenv becomes a no-op, so .env is never read.
 - Required env vars are set to obviously fake values so module-level
   clients (OpenAI(), production guards in main.py) can be constructed.
-Every non-integration test also gets guards that fail loudly if code tries to
+Tests outside the opt-in local Postgres suite also get guards that fail loudly if code tries to
 open a TCP connection, a psycopg connection, or call an OpenAI client.
 """
 
 import os
 import socket
 
+import dotenv
 import pytest
 
-RUN_INTEGRATION = os.getenv("RUN_INTEGRATION", "").strip() == "1"
+dotenv.load_dotenv = lambda *args, **kwargs: False
 
-if not RUN_INTEGRATION:
-    import dotenv
-
-    dotenv.load_dotenv = lambda *args, **kwargs: False
-
-    _FAKE_ENV = {
-        "OPENAI_API_KEY": "sk-test-not-a-real-key",
-        "DATABASE_URL": "",
-        "PINECONE_API_KEY": "",
-        "PINECONE_INDEX_NAME": "",
-        "API_SHARED_SECRET": "",
-        "ALLOW_DEV_USER": "false",
-        "RENDER": "",
-        "APP_ENV": "test",
-        "CHAT_MODEL": "gpt-5-mini",
-        "STUDY_MODEL": "gpt-4o-mini",
-    }
-    for key, value in _FAKE_ENV.items():
-        os.environ[key] = value
+_FAKE_ENV = {
+    "OPENAI_API_KEY": "sk-test-not-a-real-key",
+    "DATABASE_URL": "",
+    "PINECONE_API_KEY": "",
+    "PINECONE_INDEX_NAME": "",
+    "API_SHARED_SECRET": "",
+    "ALLOW_DEV_USER": "false",
+    "RENDER": "",
+    "APP_ENV": "test",
+    "CHAT_MODEL": "gpt-5-mini",
+    "STUDY_MODEL": "gpt-4o-mini",
+}
+for key, value in _FAKE_ENV.items():
+    os.environ[key] = value
 
 
 class LiveServiceBlocked(RuntimeError):
@@ -46,18 +42,15 @@ class _BlockedClient:
 
 
 def pytest_collection_modifyitems(config, items):
-    skip_integration = pytest.mark.skip(reason="integration test: needs live services; set RUN_INTEGRATION=1")
     skip_postgres = pytest.mark.skip(reason="needs a local disposable Postgres; set TEST_DATABASE_URL")
     for item in items:
-        if item.get_closest_marker("integration") and not RUN_INTEGRATION:
-            item.add_marker(skip_integration)
         if item.get_closest_marker("postgres") and not os.getenv("TEST_DATABASE_URL", "").strip():
             item.add_marker(skip_postgres)
 
 
 @pytest.fixture(autouse=True)
 def _block_live_services(request, monkeypatch):
-    if request.node.get_closest_marker("integration") or request.node.get_closest_marker("postgres"):
+    if request.node.get_closest_marker("postgres"):
         yield
         return
 

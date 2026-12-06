@@ -6,7 +6,6 @@ is valid Postgres; see tests/test_postgres.py for that.
 """
 
 from datetime import datetime, timezone
-from types import SimpleNamespace
 
 import pytest
 
