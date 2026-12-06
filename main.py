@@ -34,6 +34,7 @@ from users import ensure_user  # noqa: E402
 from vectorstore import VectorStoreConfigError  # noqa: E402
 
 logger = logging.getLogger("adaptive_study_agent")
+auth_logger = logging.getLogger("uvicorn.error.adaptive_study_agent.auth")
 
 # ── Deployment safety ────────────────────────────────────────────────
 # The API trusts the Google identity headers sent by the Streamlit app.
@@ -75,20 +76,29 @@ def current_user(
     x_user_name: str | None = Header(default=None),
 ):
     if API_SHARED_SECRET:
-        if not x_api_key or not secrets.compare_digest(x_api_key, API_SHARED_SECRET):
+        if not x_api_key:
+            auth_logger.warning("api_auth result=missing_api_key")
+            raise HTTPException(status_code=401, detail="Authentication required")
+        if not secrets.compare_digest(x_api_key, API_SHARED_SECRET):
+            auth_logger.warning("api_auth result=mismatched_api_key")
             raise HTTPException(status_code=401, detail="Authentication required")
 
     if x_google_sub:
-        return ensure_user(
+        user_id = ensure_user(
             "google",
             x_google_sub,
             email=unquote(x_user_email) if x_user_email else None,
             name=unquote(x_user_name) if x_user_name else None,
         )
+        auth_logger.info("api_auth result=success provider=google")
+        return user_id
 
     if ALLOW_DEV_USER:
-        return ensure_user("dev", "dev-local")
+        user_id = ensure_user("dev", "dev-local")
+        auth_logger.info("api_auth result=success provider=dev")
+        return user_id
 
+    auth_logger.warning("api_auth result=missing_google_subject")
     raise HTTPException(status_code=401, detail="Authentication required")
 
 

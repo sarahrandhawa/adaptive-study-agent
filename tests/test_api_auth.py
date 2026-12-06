@@ -47,22 +47,24 @@ def test_health_needs_no_auth(client):
 # ── Shared secret ────────────────────────────────────────────────────
 
 @pytest.mark.parametrize(
-    "headers",
+    "headers, result",
     [
-        {"X-Google-Sub": "abc"},
-        {"X-Google-Sub": "abc", "X-API-Key": "wrong"},
-        {"X-Google-Sub": "abc", "X-API-Key": ""},
-        {"X-Google-Sub": "abc", "X-API-Key": SECRET + "x"},
+        ({"X-Google-Sub": "abc"}, "missing_api_key"),
+        ({"X-Google-Sub": "abc", "X-API-Key": "wrong"}, "mismatched_api_key"),
+        ({"X-Google-Sub": "abc", "X-API-Key": ""}, "missing_api_key"),
+        ({"X-Google-Sub": "abc", "X-API-Key": SECRET + "x"}, "mismatched_api_key"),
     ],
     ids=["missing_key", "wrong_key", "empty_key", "key_with_suffix"],
 )
-def test_secret_required_when_configured(monkeypatch, client, identities, headers):
+def test_secret_required_when_configured(monkeypatch, client, identities, headers, result, caplog):
     configure(monkeypatch, secret=SECRET)
 
     response = client.get("/courses", headers=headers)
 
     assert response.status_code == 401
+    assert response.json() == {"detail": "Authentication required"}
     assert identities == [], "user must not be created/looked up before the key is verified"
+    assert caplog.messages == [f"api_auth result={result}"]
 
 
 def test_secret_checked_even_when_dev_user_enabled(monkeypatch, client, identities):
@@ -72,13 +74,17 @@ def test_secret_checked_even_when_dev_user_enabled(monkeypatch, client, identiti
     assert identities == []
 
 
-def test_valid_secret_and_sub_authenticates(monkeypatch, client, identities):
+def test_valid_secret_and_sub_authenticates(monkeypatch, client, identities, caplog):
     configure(monkeypatch, secret=SECRET)
+    caplog.set_level("INFO", logger=main.auth_logger.name)
 
     response = client.get("/courses", headers={"X-API-Key": SECRET, "X-Google-Sub": "google-123"})
 
     assert response.status_code == 200
     assert identities == [{"provider": "google", "subject": "google-123", "email": None, "name": None}]
+    assert [r.getMessage() for r in caplog.records if r.name == main.auth_logger.name] == [
+        "api_auth result=success provider=google"
+    ]
 
 
 def test_identity_headers_are_url_decoded(monkeypatch, client, identities):
@@ -101,11 +107,18 @@ def test_identity_headers_are_url_decoded(monkeypatch, client, identities):
 # ── Dev-user fallback ───────────────────────────────────────────────
 
 @pytest.mark.parametrize("headers", [{}, {"X-Google-Sub": ""}], ids=["no_sub", "empty_sub"])
-def test_no_identity_and_dev_disabled_is_401(monkeypatch, client, identities, headers):
-    configure(monkeypatch, allow_dev=False)
+@pytest.mark.parametrize("secret", ["", SECRET], ids=["no_key_configured", "key_configured"])
+def test_no_identity_and_dev_disabled_is_401(monkeypatch, client, identities, headers, secret, caplog):
+    configure(monkeypatch, secret=secret)
 
-    assert client.get("/courses", headers=headers).status_code == 401
+    if secret:
+        headers = {**headers, "X-API-Key": secret}
+    response = client.get("/courses", headers=headers)
+
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Authentication required"}
     assert identities == []
+    assert caplog.messages == ["api_auth result=missing_google_subject"]
 
 
 def test_dev_user_used_only_when_enabled(monkeypatch, client, identities):
